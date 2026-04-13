@@ -1,0 +1,614 @@
+{% load articles_extras %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if article %}{{ article.title }}{% else %}Articles{% endif %}</title>
+    <style>
+        :root {
+            --page-bg: #edf2fb;
+            --surface: #ffffff;
+            --primary: #3027c8;
+            --text: #1e2340;
+            --muted: #68708f;
+            --shadow: 0 20px 40px rgba(43, 58, 129, 0.14);
+            --radius-lg: 24px;
+            --radius-sm: 12px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background:
+                radial-gradient(circle at top left, rgba(122, 78, 255, 0.16), transparent 30%),
+                linear-gradient(180deg, #f7f9ff 0%, var(--page-bg) 100%);
+            color: var(--text);
+        }
+
+        a { color: inherit; text-decoration: none; }
+
+        .shell {
+            width: min(1180px, calc(100% - 32px));
+            margin: 28px auto 36px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .brand {
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--primary);
+        }
+
+        .topbar-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .top-link {
+            padding: 10px 16px;
+            border-radius: 999px;
+            background: rgba(48, 39, 200, 0.08);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .stage {
+            overflow: hidden;
+            border-radius: 30px;
+            background: var(--surface);
+            box-shadow: var(--shadow);
+        }
+
+        .hero {
+            padding: 48px 28px 34px;
+            text-align: center;
+            color: #ffffff;
+            background: linear-gradient(90deg, #3c57ef 0%, #5612cc 100%);
+        }
+
+        .hero h1 {
+            margin: 0;
+            font-size: clamp(2rem, 4vw, 3.4rem);
+            font-weight: 800;
+        }
+
+        .hero p {
+            margin: 14px 0 0;
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 2.1fr) minmax(280px, 0.9fr);
+            gap: 24px;
+            padding: 26px;
+        }
+
+        .panel {
+            background: linear-gradient(180deg, #ffffff 0%, #f7f9ff 100%);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            border: 1px solid rgba(76, 92, 188, 0.08);
+        }
+
+        .media-title,
+        .article-title,
+        .sidebar-title {
+            margin: 0 0 18px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #2a238d;
+            padding-bottom: 10px;
+            border-bottom: 3px solid rgba(118, 223, 255, 0.7);
+        }
+
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+            gap: 14px;
+        }
+
+        .media-card {
+            min-height: 78px;
+            padding: 16px 14px;
+            border-radius: var(--radius-sm);
+            background: #ffffff;
+            border: 1px solid rgba(76, 92, 188, 0.08);
+            box-shadow: 0 12px 24px rgba(63, 76, 151, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            cursor: pointer;
+            text-align: left;
+            font: inherit;
+        }
+
+        button.media-card {
+            appearance: none;
+        }
+
+        .media-icon {
+            min-width: 42px;
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #d3375f;
+            background: rgba(211, 55, 95, 0.08);
+        }
+
+        .media-text {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #cc3357;
+        }
+
+        .article-body {
+            font-size: 1rem;
+            line-height: 1.9;
+            color: #374063;
+        }
+
+        .article-body p,
+        .article-body ul,
+        .article-body ol,
+        .article-body blockquote,
+        .article-body h1,
+        .article-body h2,
+        .article-body h3,
+        .article-body h4 {
+            margin-top: 0;
+            margin-bottom: 16px;
+        }
+
+        .article-body ul,
+        .article-body ol {
+            padding-left: 24px;
+        }
+
+        .article-body a {
+            color: var(--primary);
+            text-decoration: underline;
+        }
+
+        .article-body blockquote {
+            padding: 14px 18px;
+            border-left: 4px solid rgba(48, 39, 200, 0.22);
+            background: rgba(48, 39, 200, 0.04);
+            border-radius: 0 14px 14px 0;
+        }
+
+        .article-summary {
+            margin: 0 0 16px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .article-highlight {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #c6344a;
+            font-weight: 800;
+            background: rgba(255, 227, 233, 0.9);
+            border-radius: 999px;
+            padding: 2px 10px;
+        }
+
+        .accordion-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .accordion-item {
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            background: linear-gradient(90deg, #3c20bc 0%, #5a17ca 100%);
+            box-shadow: 0 14px 28px rgba(73, 48, 194, 0.2);
+        }
+
+        .accordion-item summary {
+            list-style: none;
+            padding: 18px 20px;
+            color: #ffffff;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .accordion-item summary::-webkit-details-marker { display: none; }
+        .accordion-item summary::after { content: "+"; font-size: 1.4rem; line-height: 1; }
+        .accordion-item[open] summary::after { content: "-"; }
+
+        .accordion-content {
+            padding: 0 20px 18px;
+            color: rgba(255, 255, 255, 0.9);
+            line-height: 1.75;
+        }
+
+        .recent-list {
+            margin-top: 22px;
+            display: grid;
+            gap: 12px;
+        }
+
+        .recent-item {
+            display: block;
+            padding: 14px 16px;
+            border-radius: var(--radius-sm);
+            background: rgba(48, 39, 200, 0.06);
+            border: 1px solid rgba(48, 39, 200, 0.08);
+        }
+
+        .recent-item strong {
+            display: block;
+            margin-bottom: 6px;
+            color: #2a238d;
+        }
+
+        .recent-item span {
+            color: var(--muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: rgba(17, 24, 39, 0.58);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+        }
+
+        .modal.is-open {
+            display: flex;
+        }
+
+        .modal-panel {
+            width: min(900px, 100%);
+            max-height: min(85vh, 900px);
+            overflow: hidden;
+            border-radius: 24px;
+            background: #ffffff;
+            box-shadow: 0 30px 80px rgba(24, 38, 88, 0.28);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 18px 22px;
+            border-bottom: 1px solid rgba(76, 92, 188, 0.12);
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 1.15rem;
+            color: #2a238d;
+        }
+
+        .modal-close {
+            border: 0;
+            width: 42px;
+            height: 42px;
+            border-radius: 999px;
+            background: rgba(48, 39, 200, 0.08);
+            color: var(--primary);
+            font-size: 1.35rem;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 22px;
+            overflow: auto;
+        }
+
+        .modal-embed,
+        .modal-image,
+        .modal-frame,
+        .modal-video {
+            width: 100%;
+            border: 0;
+            border-radius: 18px;
+            background: #edf2fb;
+        }
+
+        .modal-frame,
+        .modal-embed,
+        .modal-video {
+            min-height: 420px;
+        }
+
+        .modal-image {
+            max-height: 68vh;
+            object-fit: contain;
+        }
+
+        .modal-audio {
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        .modal-copy {
+            margin: 0 0 16px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .modal-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 16px;
+            border-radius: 999px;
+            background: rgba(48, 39, 200, 0.08);
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .empty {
+            padding: 56px 24px;
+            text-align: center;
+        }
+
+        @media (max-width: 920px) {
+            .content-grid { grid-template-columns: 1fr; }
+            .hero { padding: 36px 20px 28px; }
+        }
+
+        @media (max-width: 640px) {
+            .shell {
+                width: min(100% - 18px, 1180px);
+                margin: 14px auto 20px;
+            }
+
+            .stage { border-radius: 22px; }
+            .content-grid { padding: 14px; gap: 14px; }
+            .panel { padding: 16px; }
+            .topbar { align-items: stretch; flex-direction: column; }
+            .topbar-actions { width: 100%; }
+            .top-link { flex: 1 1 auto; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="topbar">
+            <div class="brand">Articles Project</div>
+            <div class="topbar-actions">
+                <a class="top-link" href="{% url 'articles-home' %}">Home Page</a>
+                <a class="top-link" href="{% url 'articles-manage' %}">Manage Article</a>
+            </div>
+        </div>
+
+        {% if article %}
+            <div class="stage">
+                <section class="hero">
+                    <h1>{{ article.hero_title }}</h1>
+                    <p>{{ article.hero_subtitle }}</p>
+                </section>
+
+                <section class="content-grid">
+                    <div>
+                        <div class="panel">
+                            <h3 class="media-title">Multimedia Content Examples</h3>
+                            <div class="media-grid">
+                                {% for card in article.media_cards %}
+                                    <button
+                                        class="media-card"
+                                        type="button"
+                                        data-kind="{{ card.kind }}"
+                                        data-label="{{ card.label }}"
+                                        data-url="{{ card.url }}"
+                                    >
+                                        <span class="media-icon">{{ card.icon }}</span>
+                                        <span class="media-text">{{ card.label }}</span>
+                                    </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="panel" style="margin-top: 20px;">
+                            <h3 class="article-title">{{ article.title }}</h3>
+                            {% if article.summary %}
+                                <p class="article-summary">{{ article.summary }}</p>
+                            {% endif %}
+                            <div class="article-body">{{ article.body|highlight_terms }}</div>
+                        </div>
+                    </div>
+
+                    <aside class="panel">
+                        <h3 class="sidebar-title">Expandable Content</h3>
+                        <div class="accordion-list">
+                            {% for section in article.accordion_sections %}
+                                <details class="accordion-item" {% if forloop.first %}open{% endif %}>
+                                    <summary>{{ section.title }}</summary>
+                                    <div class="accordion-content">{{ section.content|linebreaksbr }}</div>
+                                </details>
+                            {% endfor %}
+                        </div>
+
+                        {% if article_list %}
+                            <div class="recent-list">
+                                {% for recent_article in article_list %}
+                                    <a class="recent-item" href="{% url 'articles-home' %}?article={{ recent_article.slug }}">
+                                        <strong>{{ recent_article.title }}</strong>
+                                        <span>{{ recent_article.summary|truncatechars:110|default:"Open this article to view the interactive layout." }}</span>
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </aside>
+                </section>
+            </div>
+        {% else %}
+            <div class="stage empty">
+                <h2>No published articles yet</h2>
+                <p>Create the first article from the manage page. Once it is published, it will appear here automatically.</p>
+                <a class="top-link" href="{% url 'articles-manage' %}">Open Manage Article</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="modal" id="media-modal" aria-hidden="true">
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h3 class="modal-title" id="media-modal-title">Media Preview</h3>
+                <button class="modal-close" type="button" id="media-modal-close" aria-label="Close preview">&times;</button>
+            </div>
+            <div class="modal-body" id="media-modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const modal = document.getElementById('media-modal');
+        const modalBody = document.getElementById('media-modal-body');
+        const modalTitle = document.getElementById('media-modal-title');
+        const closeButton = document.getElementById('media-modal-close');
+
+        function normalizeYoutubeUrl(url) {
+            if (!url) {
+                return '';
+            }
+            const match =
+                url.match(/youtube\.com\/watch\?v=([^&]+)/) ||
+                url.match(/youtu\.be\/([^?&]+)/) ||
+                url.match(/youtube\.com\/embed\/([^?&]+)/);
+
+            return match ? `https://www.youtube.com/embed/${match[1]}` : url;
+        }
+
+        function createFallback(url, message) {
+            const wrapper = document.createElement('div');
+            const copy = document.createElement('p');
+            copy.className = 'modal-copy';
+            copy.textContent = message;
+
+            wrapper.appendChild(copy);
+
+            if (url) {
+                const link = document.createElement('a');
+                link.className = 'modal-link';
+                link.href = url;
+                link.target = '_blank';
+                link.rel = 'noreferrer';
+                link.textContent = 'Open resource in new tab';
+                wrapper.appendChild(link);
+            }
+
+            return wrapper;
+        }
+
+        function openModal(kind, label, url) {
+            modalTitle.textContent = label || 'Media Preview';
+            modalBody.innerHTML = '';
+
+            if (!url) {
+                modalBody.appendChild(createFallback('', 'No resource URL has been added for this item yet.'));
+                modal.classList.add('is-open');
+                modal.setAttribute('aria-hidden', 'false');
+                return;
+            }
+
+            if (kind === 'image') {
+                const image = document.createElement('img');
+                image.src = url;
+                image.alt = label;
+                image.className = 'modal-image';
+                modalBody.appendChild(image);
+            } else if (kind === 'audio') {
+                const copy = document.createElement('p');
+                copy.className = 'modal-copy';
+                copy.textContent = 'Audio preview';
+
+                const audio = document.createElement('audio');
+                audio.className = 'modal-audio';
+                audio.controls = true;
+                audio.src = url;
+
+                modalBody.appendChild(copy);
+                modalBody.appendChild(audio);
+            } else if (kind === 'video') {
+                const video = document.createElement('video');
+                video.className = 'modal-video';
+                video.controls = true;
+                video.src = url;
+                modalBody.appendChild(video);
+            } else if (kind === 'youtube') {
+                const frame = document.createElement('iframe');
+                frame.className = 'modal-embed';
+                frame.src = normalizeYoutubeUrl(url);
+                frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+                frame.allowFullscreen = true;
+                modalBody.appendChild(frame);
+            } else {
+                const frame = document.createElement('iframe');
+                frame.className = 'modal-frame';
+                frame.src = url;
+                modalBody.appendChild(frame);
+            }
+
+            modalBody.appendChild(
+                createFallback(url, 'If this preview does not load because of provider restrictions, you can still open the source directly.')
+            );
+
+            modal.classList.add('is-open');
+            modal.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeModal() {
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            modalBody.innerHTML = '';
+        }
+
+        document.querySelectorAll('.media-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                openModal(card.dataset.kind, card.dataset.label, card.dataset.url);
+            });
+        });
+
+        closeButton.addEventListener('click', closeModal);
+
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && modal.classList.contains('is-open')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

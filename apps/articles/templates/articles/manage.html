@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Article</title>
+    <style>
+        :root {
+            --bg: #eef3fb;
+            --surface: #ffffff;
+            --surface-soft: #f8faff;
+            --primary: #3027c8;
+            --primary-strong: #5d16d0;
+            --text: #202742;
+            --muted: #66708a;
+            --success: #daf5e6;
+            --success-text: #1b7a4d;
+            --danger: #ffe3e6;
+            --danger-text: #bb2947;
+            --border: rgba(84, 103, 195, 0.14);
+            --shadow: 0 20px 40px rgba(37, 54, 124, 0.12);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top right, rgba(93, 22, 208, 0.12), transparent 28%),
+                linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+        }
+
+        a { color: inherit; text-decoration: none; }
+
+        .shell {
+            width: min(1320px, calc(100% - 32px));
+            margin: 26px auto 36px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #241f7d;
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            padding: 10px 16px;
+            border-radius: 999px;
+            color: var(--primary);
+            font-weight: 700;
+            background: rgba(48, 39, 200, 0.08);
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.9fr);
+            gap: 22px;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 22px 24px 16px;
+            border-bottom: 1px solid rgba(84, 103, 195, 0.08);
+        }
+
+        .panel-header h1,
+        .panel-header h2 {
+            margin: 0;
+            color: #241f7d;
+        }
+
+        .panel-header p {
+            margin: 10px 0 0;
+            color: var(--muted);
+            line-height: 1.65;
+        }
+
+        .panel-body { padding: 22px 24px 24px; }
+
+        .message {
+            margin-bottom: 16px;
+            padding: 14px 16px;
+            border-radius: 14px;
+            font-weight: 600;
+        }
+
+        .message.success {
+            background: var(--success);
+            color: var(--success-text);
+        }
+
+        .field-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .field-full { grid-column: 1 / -1; }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field label {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #2f3963;
+        }
+
+        .manage-input,
+        textarea.manage-input,
+        select.manage-input {
+            width: 100%;
+            border: 1px solid rgba(91, 109, 195, 0.18);
+            border-radius: 14px;
+            background: var(--surface-soft);
+            padding: 12px 14px;
+            font: inherit;
+            color: var(--text);
+        }
+
+        input[type="file"].manage-input {
+            padding: 10px 12px;
+            background: #ffffff;
+        }
+
+        input[type="file"].manage-input::file-selector-button {
+            margin-right: 12px;
+            border: 0;
+            border-radius: 10px;
+            padding: 9px 12px;
+            background: rgba(48, 39, 200, 0.1);
+            color: var(--primary);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .manage-input[data-richtext-source="true"] {
+            display: none;
+        }
+
+        .richtext-shell {
+            border: 1px solid rgba(91, 109, 195, 0.18);
+            border-radius: 16px;
+            overflow: hidden;
+            background: var(--surface-soft);
+        }
+
+        .richtext-toolbar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 12px;
+            border-bottom: 1px solid rgba(91, 109, 195, 0.12);
+            background: #ffffff;
+        }
+
+        .richtext-button {
+            border: 1px solid rgba(91, 109, 195, 0.14);
+            border-radius: 10px;
+            padding: 8px 12px;
+            background: rgba(48, 39, 200, 0.06);
+            color: var(--primary);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .richtext-editor {
+            min-height: 260px;
+            padding: 16px;
+            background: var(--surface-soft);
+            outline: none;
+            line-height: 1.75;
+        }
+
+        .richtext-editor:empty::before {
+            content: attr(data-placeholder);
+            color: #8a92aa;
+        }
+
+        .manage-checkbox {
+            width: 18px;
+            height: 18px;
+        }
+
+        .checkbox-row {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            padding-top: 8px;
+        }
+
+        .checkbox-row label {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: var(--surface-soft);
+            border: 1px solid rgba(91, 109, 195, 0.1);
+        }
+
+        .help-text {
+            font-size: 0.84rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .errorlist {
+            margin: 0;
+            padding: 10px 12px;
+            list-style: none;
+            border-radius: 12px;
+            background: var(--danger);
+            color: var(--danger-text);
+            font-size: 0.9rem;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding-top: 10px;
+        }
+
+        .btn {
+            border: 0;
+            border-radius: 14px;
+            padding: 12px 18px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            color: #ffffff;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-strong) 100%);
+        }
+
+        .btn-secondary {
+            color: var(--primary);
+            background: rgba(48, 39, 200, 0.08);
+        }
+
+        .article-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .article-card {
+            display: block;
+            padding: 16px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, #ffffff 0%, #f8faff 100%);
+            border: 1px solid rgba(84, 103, 195, 0.1);
+        }
+
+        .article-card.active {
+            border-color: rgba(48, 39, 200, 0.28);
+            box-shadow: inset 0 0 0 1px rgba(48, 39, 200, 0.08);
+        }
+
+        .article-card strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #241f7d;
+        }
+
+        .meta-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: rgba(48, 39, 200, 0.08);
+            color: var(--primary);
+        }
+
+        .article-card p {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .empty-state {
+            padding: 18px;
+            border-radius: 18px;
+            background: var(--surface-soft);
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        @media (max-width: 1080px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 760px) {
+            .shell {
+                width: min(100% - 18px, 1320px);
+                margin: 14px auto 20px;
+            }
+
+            .field-grid { grid-template-columns: 1fr; }
+            .topbar { flex-direction: column; align-items: stretch; }
+            .nav-actions { width: 100%; }
+            .nav-link { flex: 1 1 auto; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="topbar">
+            <div class="brand">Manage Article</div>
+            <div class="nav-actions">
+                <a class="nav-link" href="{% url 'articles-home' %}">Open Home Page</a>
+                <a class="nav-link" href="{% url 'articles-manage' %}">New Article</a>
+            </div>
+        </div>
+
+        <div class="layout">
+            <section class="panel">
+                <div class="panel-header">
+                    <h1>{% if selected_article %}Edit Article{% else %}Create Article{% endif %}</h1>
+                    <p>Use this page to create and edit the content shown on the public home page. The article body supports highlighted terms with the format <strong>[[term]]</strong>.</p>
+                </div>
+
+                <div class="panel-body">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags|default:'success' }}">{{ message }}</div>
+                    {% endfor %}
+
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="article_id" value="{% if selected_article %}{{ selected_article.pk }}{% endif %}">
+
+                        <div class="field-grid">
+                            {% for field in form %}
+                                {% if field.name != 'is_published' and field.name != 'is_featured' %}
+                                    <div class="field {% if field.name == 'summary' or field.name == 'body' %}field-full{% endif %}">
+                                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                        {% if field.name == 'body' %}
+                                            <div class="richtext-shell">
+                                                <div class="richtext-toolbar">
+                                                    <button class="richtext-button" type="button" data-command="bold">Bold</button>
+                                                    <button class="richtext-button" type="button" data-command="italic">Italic</button>
+                                                    <button class="richtext-button" type="button" data-command="underline">Underline</button>
+                                                    <button class="richtext-button" type="button" data-command="insertUnorderedList">Bullet List</button>
+                                                    <button class="richtext-button" type="button" data-command="insertOrderedList">Numbered List</button>
+                                                    <button class="richtext-button" type="button" data-command="formatBlock" data-value="h2">Heading</button>
+                                                    <button class="richtext-button" type="button" data-command="formatBlock" data-value="blockquote">Quote</button>
+                                                    <button class="richtext-button" type="button" data-command="createLink">Link</button>
+                                                    <button class="richtext-button" type="button" data-command="removeFormat">Clear</button>
+                                                </div>
+                                                <div
+                                                    class="richtext-editor"
+                                                    contenteditable="true"
+                                                    data-placeholder="Write the article body here..."
+                                                    data-target="{{ field.id_for_label }}"
+                                                >{{ field.value|default_if_none:''|safe }}</div>
+                                            </div>
+                                            {{ field }}
+                                        {% else %}
+                                            {{ field }}
+                                        {% endif %}
+                                        {% if field.help_text %}
+                                            <div class="help-text">{{ field.help_text }}</div>
+                                        {% endif %}
+                                        {{ field.errors }}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        <div class="checkbox-row">
+                            <label for="{{ form.is_published.id_for_label }}">
+                                {{ form.is_published }}
+                                Publish this article
+                            </label>
+                            <label for="{{ form.is_featured.id_for_label }}">
+                                {{ form.is_featured }}
+                                Make this the featured home article
+                            </label>
+                        </div>
+                        {{ form.is_published.errors }}
+                        {{ form.is_featured.errors }}
+
+                        <div class="actions">
+                            <button class="btn btn-primary" type="submit">{% if selected_article %}Save Changes{% else %}Create Article{% endif %}</button>
+                            <a class="btn btn-secondary" href="{% url 'articles-home' %}{% if selected_article %}?article={{ selected_article.slug }}{% endif %}">Preview</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <aside class="panel">
+                <div class="panel-header">
+                    <h2>Existing Articles</h2>
+                    <p>Select any article to continue editing it, or create a new one from scratch.</p>
+                </div>
+                <div class="panel-body">
+                    {% if articles %}
+                        <div class="article-list">
+                            {% for article in articles %}
+                                <a class="article-card {% if selected_article and selected_article.pk == article.pk %}active{% endif %}" href="{% url 'articles-manage' %}?edit={{ article.pk }}">
+                                    <strong>{{ article.title }}</strong>
+                                    <div class="meta-row">
+                                        <span class="pill">{{ article.slug }}</span>
+                                        <span class="pill">{% if article.is_published %}Published{% else %}Draft{% endif %}</span>
+                                        {% if article.is_featured %}
+                                            <span class="pill">Featured</span>
+                                        {% endif %}
+                                    </div>
+                                    <p>{{ article.summary|truncatechars:120|default:"No summary added yet." }}</p>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state">No articles exist yet. Fill out the form on the left to create the first one.</div>
+                    {% endif %}
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <script>
+        const richTextEditor = document.querySelector('.richtext-editor');
+
+        if (richTextEditor) {
+            const targetField = document.getElementById(richTextEditor.dataset.target);
+            const toolbarButtons = document.querySelectorAll('.richtext-button');
+            const form = richTextEditor.closest('form');
+
+            function syncEditorToField() {
+                targetField.value = richTextEditor.innerHTML.trim();
+            }
+
+            toolbarButtons.forEach((button) => {
+                button.addEventListener('click', () => {
+                    const command = button.dataset.command;
+                    const commandValue = button.dataset.value || null;
+
+                    richTextEditor.focus();
+
+                    if (command === 'createLink') {
+                        const url = window.prompt('Enter the link URL');
+                        if (url) {
+                            document.execCommand(command, false, url);
+                        }
+                    } else if (command === 'formatBlock' && commandValue) {
+                        document.execCommand(command, false, commandValue);
+                    } else {
+                        document.execCommand(command, false, null);
+                    }
+
+                    syncEditorToField();
+                });
+            });
+
+            richTextEditor.addEventListener('input', syncEditorToField);
+
+            form.addEventListener('submit', syncEditorToField);
+            syncEditorToField();
+        }
+    </script>
+</body>
+</html>
